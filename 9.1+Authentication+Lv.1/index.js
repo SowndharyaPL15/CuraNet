@@ -10,7 +10,7 @@ import env from "dotenv";
 import methodOverride from "method-override";
 
 const app = express();
-const port = 3005;
+const port = process.env.PORT || 3005;
 const saltRounds = 10;
 env.config();
 app.use(bodyParser.urlencoded({ extended: true }));
