@@ -8,6 +8,8 @@
 />
 <link rel="stylesheet" type="text/css" href="/css/styles2.css" />
 
+<a href="/open" class="btn btn-primary" style="position: absolute; top: 15px; left: 15px; z-index: 1000; background-color: #043a60; border: none;">← Back to Dashboard</a>
+
 <div class="container col-xxl-8 px-4 py-5">
   <div class="row flex-lg-row-reverse align-items-center g-5 py-5">
     <div class="col-10 col-sm-8 col-lg-6">
@@ -59,8 +61,10 @@
             >
               <%= post.title %>
             </a>
+            <span class="text-muted ms-2" style="font-size: 0.85rem;">by <%= post.author || 'Anonymous' %></span>
           </div>
-          <!-- Delete Button Form with method override -->
+          <!-- Delete Button Form with method override (Only if current user is the author) -->
+          <% if (currentUser && currentUser.id === post.user_id) { %>
           <form
             action="/delete/<%= post.post_id %>?_method=DELETE"
             method="POST"
@@ -72,6 +76,7 @@
               Delete
             </button>
           </form>
+          <% } %>
         </li>
       <% }) %>
     <% } else { %>

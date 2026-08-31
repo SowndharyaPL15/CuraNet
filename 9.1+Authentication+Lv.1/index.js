@@ -4,7 +4,7 @@ import pg from "pg";
 import bcrypt from "bcrypt";
 import passport from "passport";
 import { Strategy } from "passport-local";
-//import GoogleStrategy from "passport-google-oauth2";
+import { Strategy as GoogleStrategy } from "passport-google-oauth2";
 import session from "express-session";
 import env from "dotenv";
 import methodOverride from "method-override";
@@ -40,9 +40,17 @@ const db = new pg.Client({
 });
 db.connect();
 
+// Authentication Guard Middleware
+function ensureAuthenticated(req, res, next) {
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  res.redirect("/login");
+}
+
 // Route Handlers
 app.get("/", (req, res) => {
-  res.render("home.ejs");
+  res.render("landing.ejs");
 });
 
 app.get("/login", (req, res) => {
@@ -53,58 +61,74 @@ app.get("/register", (req, res) => {
   res.render("register.ejs");
 });
 
-app.get("/open", (req, res) => {
-  if (req.isAuthenticated()) {
-    res.render("open.ejs");
-  } else {
-    res.redirect("/login");
-  }
+app.get("/open", ensureAuthenticated, (req, res) => {
+  res.render("open.ejs", { user: req.user });
 });
 
 // Logout Route
-app.get("/logout", (req, res) => {
+app.get("/logout", (req, res, next) => {
   req.logout(function (err) {
     if (err) {
       return next(err);
     }
-    res.redirect("/");
+    req.session.destroy((err) => {
+      if (err) {
+        return next(err);
+      }
+      res.clearCookie("connect.sid");
+      res.redirect("/");
+    });
   });
 });
 
 // Google OAuth Routes
-// app.get(
-//   "/auth/google",
-//   passport.authenticate("google", {
-//     scope: ["profile", "email"],
-//   })
-// );
+app.get("/auth/google", (req, res, next) => {
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.status(501).send("Google OAuth is not configured. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to your .env file.");
+  }
+  passport.authenticate("google", {
+    scope: ["profile", "email"],
+  })(req, res, next);
+});
 
-app.get(
-  "/auth/google/secrets",
+app.get("/auth/google/secrets", (req, res, next) => {
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.redirect("/login");
+  }
   passport.authenticate("google", {
     successRedirect: "/open",
     failureRedirect: "/login",
-  })
-);
+  })(req, res, next);
+});
 
-app.get("/community", async (req, res) => {
+app.get("/community", ensureAuthenticated, async (req, res) => {
   try {
     const result = await db.query(
-      "SELECT post_id, title FROM BlogPosts ORDER BY created_at DESC"
+      `SELECT b.post_id, b.title, b.created_at, b.user_id, r.userid as author 
+       FROM BlogPosts b 
+       LEFT JOIN regis r ON b.user_id = r.id 
+       ORDER BY b.created_at DESC`
     );
-    res.render("community.ejs", { posts: result.rows });
+    res.render("community.ejs", { posts: result.rows, currentUser: req.user });
   } catch (err) {
     console.error("Error fetching posts:", err);
     res.status(500).send("Error loading posts.");
   }
 });
 
-app.get("/post/:id", async (req, res) => {
-  const postId = req.params.id;
+app.get("/post/:id", ensureAuthenticated, async (req, res) => {
+  const postId = parseInt(req.params.id, 10);
+  if (isNaN(postId)) {
+    return res.status(400).send("Invalid Post ID format.");
+  }
   try {
-    const result = await db.query("SELECT * FROM BlogPosts WHERE post_id = $1", [
-      postId,
-    ]);
+    const result = await db.query(
+      `SELECT b.*, r.userid as author 
+       FROM BlogPosts b 
+       LEFT JOIN regis r ON b.user_id = r.id 
+       WHERE b.post_id = $1`,
+      [postId]
+    );
     if (result.rows.length > 0) {
       res.render("post.ejs", { post: result.rows[0] });
     } else {
@@ -116,17 +140,21 @@ app.get("/post/:id", async (req, res) => {
   }
 });
 
-app.get("/create", (req, res) => {
+app.get("/create", ensureAuthenticated, (req, res) => {
     res.render("create.ejs");
 });
 
-app.get("/tracker", (req, res) => {
+app.get("/tracker", ensureAuthenticated, (req, res) => {
   res.render("tracker.ejs");
 });
 
 // Registration Route
 app.post("/register", async (req, res) => {
-  const { userid, phone, username: email, password, confirmPassword } = req.body;
+  const userid = (req.body.userid || "").trim();
+  const phone = (req.body.phone || "").trim();
+  const email = (req.body.username || "").trim().toLowerCase();
+  const password = req.body.password;
+  const confirmPassword = req.body.confirmPassword;
 
   if (password !== confirmPassword) {
     return res.json({
@@ -147,6 +175,30 @@ app.post("/register", async (req, res) => {
         message: "Email already registered. Please log in.",
         class: "alert alert-warning",
         redirectUrl: "/login",
+      });
+    }
+
+    const checkUserid = await db.query("SELECT * FROM regis WHERE userid = $1", [
+      userid,
+    ]);
+
+    if (checkUserid.rows.length > 0) {
+      return res.json({
+        success: false,
+        message: "User ID is already taken. Please choose another one.",
+        class: "alert alert-warning",
+      });
+    }
+
+    const checkPhone = await db.query("SELECT * FROM regis WHERE phone = $1", [
+      phone,
+    ]);
+
+    if (checkPhone.rows.length > 0) {
+      return res.json({
+        success: false,
+        message: "Phone number is already registered.",
+        class: "alert alert-warning",
       });
     }
 
@@ -176,7 +228,8 @@ app.post("/register", async (req, res) => {
 
 // Login Route
 app.post("/login", async (req, res) => {
-  const { username: email, password } = req.body;
+  const email = (req.body.username || "").trim().toLowerCase();
+  const password = req.body.password;
 
   try {
     const result = await db.query("SELECT * FROM regis WHERE email = $1", [
@@ -264,42 +317,46 @@ passport.use(
 );
 
 // Google OAuth Strategy
-// passport.use(
-//   new GoogleStrategy(
-//     {
-//       clientID: process.env.GOOGLE_CLIENT_ID,
-//       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-//       callbackURL: "ur url",
-//     },
-//     async (accessToken, refreshToken, profile, cb) => {
-//       try {
-//         console.log("Google Profile:", profile);
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  passport.use(
+    new GoogleStrategy(
+      {
+        clientID: process.env.GOOGLE_CLIENT_ID,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        callbackURL: "http://localhost:3005/auth/google/secrets",
+      },
+      async (accessToken, refreshToken, profile, cb) => {
+        try {
+          console.log("Google Profile:", profile);
 
-//         // Correctly retrieve email
-//         const email = profile.emails[0].value;
+          // Correctly retrieve email
+          const email = profile.emails[0].value;
 
-//         const result = await db.query("SELECT * FROM regis WHERE email = $1", [
-//           email,
-//         ]);
+          const result = await db.query("SELECT * FROM regis WHERE email = $1", [
+            email,
+          ]);
 
-//         if (result.rows.length === 0) {
-//           // Insert new Google user with default values for userid and phone
-//           const newUser = await db.query(
-//             "INSERT INTO regis (userid, phone, email, password) VALUES ($1, $2, $3, $4) RETURNING *",
-//             ["google_user", "0000000000", email, "google"]
-//           );
-//           return cb(null, newUser.rows[0]);
-//         } else {
-//           // Return existing user
-//           return cb(null, result.rows[0]);
-//         }
-//       } catch (err) {
-//         console.error("Google Strategy Error:", err);
-//         return cb(err);
-//       }
-//     }
-//   )
-// );
+          if (result.rows.length === 0) {
+            // Insert new Google user with default values for userid and phone
+            const newUser = await db.query(
+              "INSERT INTO regis (userid, phone, email, password) VALUES ($1, $2, $3, $4) RETURNING *",
+              ["google_user", "0000000000", email, "google"]
+            );
+            return cb(null, newUser.rows[0]);
+          } else {
+            // Return existing user
+            return cb(null, result.rows[0]);
+          }
+        } catch (err) {
+          console.error("Google Strategy Error:", err);
+          return cb(err);
+        }
+      }
+    )
+  );
+} else {
+  console.warn("⚠️ Google OAuth credentials missing. Google login is disabled.");
+}
 
 // Serialize and Deserialize User
 passport.serializeUser((user, cb) => {
@@ -324,12 +381,12 @@ app.listen(port, () => {
   console.log(`✅ Server running on port ${port}`);
 });
 
-app.post("/create", async (req, res) => {
+app.post("/create", ensureAuthenticated, async (req, res) => {
   const { title, content } = req.body;
   try {
     await db.query(
-      "INSERT INTO BlogPosts (title, content) VALUES ($1, $2)",
-      [title, content]
+      "INSERT INTO BlogPosts (title, content, user_id) VALUES ($1, $2, $3)",
+      [title, content, req.user.id]
     );
     res.redirect("/community");
   } catch (err) {
@@ -338,9 +395,21 @@ app.post("/create", async (req, res) => {
   }
 });
 
-app.delete("/delete/:id", async (req, res) => {
-  const postId = req.params.id;
+app.delete("/delete/:id", ensureAuthenticated, async (req, res) => {
+  const postId = parseInt(req.params.id, 10);
+  if (isNaN(postId)) {
+    return res.status(400).send("Invalid Post ID format.");
+  }
   try {
+    // Check if the current user is the owner
+    const postResult = await db.query("SELECT * FROM BlogPosts WHERE post_id = $1", [postId]);
+    if (postResult.rows.length === 0) {
+      return res.status(404).send("Post not found.");
+    }
+    if (postResult.rows[0].user_id !== req.user.id) {
+      return res.status(403).send("You are not authorized to delete this post.");
+    }
+
     await db.query("DELETE FROM BlogPosts WHERE post_id = $1", [postId]);
     res.redirect("/community");
   } catch (err) {
@@ -350,13 +419,18 @@ app.delete("/delete/:id", async (req, res) => {
 });
 
 //locator
-app.get("/locator", (req, res) => {
+app.get("/locator", ensureAuthenticated, (req, res) => {
   res.render("locator.ejs");
 });
 
 //tracker
-app.get("/tracker", (req, res) => {
+app.get("/tracker", ensureAuthenticated, (req, res) => {
   res.render("tracker.ejs");
+});
+
+//resources
+app.get("/resources", ensureAuthenticated, (req, res) => {
+  res.render("resources.ejs");
 });
 
 

@@ -1,0 +1,53 @@
+<%- include('partials/header') %>
+
+<link rel="stylesheet" type="text/css" href="/css/styles.css" />
+<style>
+  .landing-box {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    text-align: center;
+    max-width: 500px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .landing-title {
+    font-size: 3rem;
+    font-weight: bold;
+    color: #043a60;
+    margin-bottom: 10px;
+  }
+  .landing-subtitle {
+    font-size: 1.1rem;
+    color: #555;
+    margin-bottom: 30px;
+    line-height: 1.6;
+  }
+  .btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  .btn-landing {
+    text-decoration: none;
+    font-weight: bold;
+    display: block;
+    text-align: center;
+  }
+</style>
+
+<div class="container">
+  <div class="landing-box">
+    <div class="landing-title">Curanet</div>
+    <div class="landing-subtitle">
+      A digital healthcare support platform that helps patients, caregivers, and doctors manage medical care efficiently.
+    </div>
+    <div class="btn-group">
+      <a href="/login" class="btn btn-landing">Login</a>
+      <a href="/register" class="btn btn-landing" style="background-color: #043a60;">Register / Sign Up</a>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
