@@ -1,73 +1,95 @@
 body {
   margin: 0;
-  padding: 0;
-  height: 100vh;
+  padding: 20px 15px;
+  min-height: 100vh;
   background-image: url("/images/web-background.jpg");
   background-size: cover;
   background-position: center;  
   background-repeat: no-repeat; 
+  background-attachment: fixed;
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  font-family: Arial, sans-serif;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  box-sizing: border-box;
 }
 
 .container {
   width: 100%;
-  max-width: 500px;
+  max-width: 480px;
   margin-left: 5%;
+  padding: 0;
 }
 
 .login-box {
-  background: #fff;
-  padding: 30px;
-  border-radius: 12px;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  background: rgba(255, 255, 255, 0.96);
+  padding: 35px 30px;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
   width: 100%;
   box-sizing: border-box;
 }
 
-h2 , h3, p{
-  margin-top: 20px;
-  margin-bottom: 20px;
+h2, h3, p {
+  margin-top: 15px;
+  margin-bottom: 15px;
   text-align: center;
   color: #043a60;
 }
 
+h2 {
+  font-size: clamp(1.5rem, 4vw, 1.85rem);
+  font-weight: 700;
+}
+
 .input-group {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 label {
   display: block;
-  font-weight: bold;
-  margin-bottom: 5px;
+  font-weight: 600;
+  margin-bottom: 6px;
   color: #043a60;
   font-size: 14px;
 }
 
 input {
   width: 100%;
-  padding: 12px;
-  border: 1px solid #ccc;
+  padding: 12px 14px;
+  border: 1.5px solid #d0d7de;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 15px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus {
+  outline: none;
+  border-color: #043a60;
+  box-shadow: 0 0 0 3px rgba(4, 58, 96, 0.15);
 }
 
 .btn {
   width: 100%;
   padding: 12px;
-  background:#fd576e;
+  background: #fd576e;
   color: #fff;
   border: none;
   border-radius: 8px;
   font-size: 16px;
+  font-weight: 600;
   cursor: pointer;
-  transition: background 0.3s ease;
+  transition: background 0.3s ease, transform 0.1s ease;
+  box-sizing: border-box;
 }
 
 .btn:hover {
-  background: #ff5c73;
+  background: #e0455c;
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .links {
@@ -78,7 +100,7 @@ input {
 .links a {
   color: #043a60;
   text-decoration: none;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .links a:hover {
@@ -97,8 +119,9 @@ input {
   cursor: pointer;
   text-decoration: none;
   color: #333;
-  font-size: 14px;
-  transition: box-shadow 0.3s ease;
+  font-size: 15px;
+  font-weight: 500;
+  transition: box-shadow 0.3s ease, background 0.2s ease;
 }
 
 .google-btn img {
@@ -107,9 +130,34 @@ input {
 }
 
 .google-btn:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  background: #fdfdfd;
 }
 
-  .col-sm-4 {
-    margin-top: 20px;
+/* Tablet & Mobile Screens */
+@media (max-width: 992px) {
+  body {
+    justify-content: center;
   }
+  .container {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 440px;
+  }
+}
+
+@media (max-width: 576px) {
+  body {
+    padding: 15px 10px;
+  }
+  .login-box {
+    padding: 25px 20px;
+  }
+  .container {
+    max-width: 100%;
+  }
+  .btn {
+    font-size: 15px;
+    padding: 11px;
+  }
+}
