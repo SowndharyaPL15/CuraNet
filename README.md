@@ -31,9 +31,12 @@ CuraNet is a digital healthcare support platform designed to help patients, care
 * [PostgreSQL](https://www.postgresql.org/) database
 
 ### 1. Clone & Configure the Project
-Create a `.env` file inside the `9.1+Authentication+Lv.1` directory with the following variables:
+Create a `.env` file in the root directory with the following variables:
 ```env
 SESSION_SECRET=your_custom_session_secret
+DATABASE_URL=your_neon_or_postgres_connection_string
+
+# (Optional) For local individual PG parameters:
 PG_USER=your_postgres_username
 PG_HOST=localhost
 PG_DATABASE=curanet
@@ -46,7 +49,7 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 ```
 
 ### 2. Database Setup
-Execute the following SQL commands in your PostgreSQL console to initialize the required tables:
+Execute the following SQL commands in your PostgreSQL console or Neon SQL editor:
 
 ```sql
 -- Create regis (Users) table
@@ -69,17 +72,13 @@ CREATE TABLE BlogPosts (
 ```
 
 ### 3. Install Dependencies & Run
-Navigate to the project source directory:
-```bash
-cd "9.1+Authentication+Lv.1"
-```
 Install the package dependencies:
 ```bash
 npm install
 ```
 Start the local server:
 ```bash
-node index.js
+npm start
 ```
 Open **[http://localhost:3005/](http://localhost:3005/)** in your browser to run the platform!
 
@@ -88,21 +87,21 @@ Open **[http://localhost:3005/](http://localhost:3005/)** in your browser to run
 ## 📁 Directory Structure
 
 ```text
-├── 9.1+Authentication+Lv.1/
-│   ├── public/             # Static assets (CSS, Images)
-│   ├── views/              # EJS template pages
-│   │   ├── partials/       # Header & Footer layouts
-│   │   ├── landing.ejs     # Landing Page
-│   │   ├── home.ejs        # Login Form Page
-│   │   ├── register.ejs    # Registration Page
-│   │   ├── open.ejs        # Main Dashboard Page
-│   │   ├── tracker.ejs     # Habit Tracker Module
-│   │   ├── locator.ejs     # Hospital Service Locator
-│   │   ├── community.ejs   # Stories & Posts board
-│   │   ├── create.ejs      # Create Story Page
-│   │   └── resources.ejs   # Educational Cards
-│   ├── .env                # Local credentials (ignored by Git)
-│   └── index.js            # Main backend server entry point
+├── public/                 # Static assets (CSS, Images)
+├── views/                  # EJS template pages
+│   ├── partials/           # Header & Footer layouts
+│   ├── landing.ejs         # Landing Page
+│   ├── home.ejs            # Login Form Page
+│   ├── register.ejs        # Registration Page
+│   ├── open.ejs            # Main Dashboard Page
+│   ├── tracker.ejs         # Habit Tracker Module
+│   ├── locator.ejs         # Hospital Service Locator
+│   ├── community.ejs       # Stories & Posts board
+│   ├── create.ejs          # Create Story Page
+│   └── resources.ejs       # Educational Cards
+├── .env                    # Local credentials (ignored by Git)
 ├── .gitignore              # Files ignored by Git
+├── index.js                # Main backend server entry point
+├── package.json            # Project dependencies and start scripts
 └── README.md               # Project documentation
 ```
