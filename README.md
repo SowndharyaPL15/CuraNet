@@ -2,6 +2,9 @@
 
 CuraNet is a digital healthcare support platform designed to help patients, caregivers, and doctors manage medical care efficiently. It provides interactive habit tracking, community support sharing, nearby medical service locators, and educational resources, all protected by a robust authentication system.
 
+## Website URL
+https://curanet-mj06.onrender.com/
+
 ---
 
 ## 🚀 Key Features
